@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>3D Parallel Computing & Concurrency Lab</title>
+  <script src="tailwindcss.js"></script>
+  <script src="babylon.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="style.css" rel="stylesheet">
+</head>
+<body>
+  <!-- 3D canvas -->
+  <canvas id="renderCanvas"></canvas>
+
+  <!-- Screen-space 3D Labels Overlay -->
+  <div id="labels-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+  <!-- Top navigation bar -->
+  <header class="fixed top-3 left-3 right-3 z-30 flex flex-wrap items-center justify-between gap-2 bg-neutral-900/90 backdrop-blur-md border border-neutral-700/80 px-4 py-2.5 shadow-2xl">
+    <div class="flex items-center gap-3">
+      <button id="btn-toggle-sidebar" class="lg:hidden bg-neutral-800 hover:bg-neutral-700 text-emerald-300 border border-neutral-600 px-2.5 py-1.5 text-sm font-bold">
+        ☰ Topics
+      </button>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm sm:text-base mono font-extrabold tracking-tight text-white">ParallelCraft 3D</h1>
+          <span id="header-module-badge" class="text-sm mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2 py-0.5">Foundations</span>
+        </div>
+        <p id="header-topic-subtitle" class="text-sm text-neutral-400 truncate max-w-[230px] sm:max-w-lg">
+          Interactive 3D Concurrency, Parallel Architecture & MPI Exam Lab
+        </p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button id="btn-replay" class="bg-emerald-500   hover:bg-emerald-400 text-neutral-950 font-bold text-sm px-3.5 py-2 shadow-lg shadow-emerald-500/20 transition flex items-center gap-1.5">
+        <span>↻</span> <span class="hidden sm:inline">Replay Sim</span>
+      </button>
+
+      <button id="btn-toggle-notes" class="bg-emerald-600 mhover:bg-emerald-500 text-white font-semibold text-sm px-3.5 py-2 shadow-lg shadow-emerald-500/25 transition flex items-center gap-1.5">
+        <span class="mono text-sm">&lt;/&gt;</span> <span>Notes & C++</span>
+      </button>
+
+      <button id="btn-quiz" class="bg-emerald-500/20 mono hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/50 font-bold text-sm px-3 py-2 transition">
+        ★ Exam Quiz
+      </button>
+
+      <button id="btn-sound" class="bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-600 p-2 text-sm transition" title="Toggle Web Audio Synth">
+        <span id="sound-icon">🔊</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Left curriculum sidebar -->
+  <aside id="sidebar" class="fixed top-20 bottom-16 left-3 z-20 w-72 my-1 bg-neutral-900/90 backdrop-blur-md border border-neutral-700/80 flex flex-col shadow-2xl transition-transform duration-200 -translate-x-[115%] lg:translate-x-0">
+    <div class="p-3 border-b border-neutral-800">
+      <input id="topic-search" type="text" placeholder="Filter 27 exam modules..." class="w-full bg-neutral-950 text-sm text-white placeholder-neutral-500 border border-neutral-700 px-3 py-2 focus:outline-none focus:border-emerald-400">
+      <div class="flex justify-between items-center mt-2 px-1 text-sm text-neutral-400">
+        <span>Course mastery: <strong id="mastered-count" class="text-emerald-400">0/27</strong></span>
+        <span id="current-index-label" class="mono text-emerald-400">1 / 27</span>
+      </div>
+    </div>
+    <div id="topic-list" class="flex-1 overflow-y-auto p-2 space-y-1"></div>
+  </aside>
+
+  <!-- Right inspector panel: Exam theory + Interactive parameters + C++ / MPI code -->
+  <section id="notes-panel" class="fixed top-20 bottom-16 right-3 my-1 z-20 w-[94vw] sm:w-[440px] xl:w-[490px] bg-neutral-900/92 backdrop-blur-md border border-neutral-700/80 flex flex-col shadow-2xl transition-transform duration-200 translate-x-0">
+    <!-- Panel header -->
+    <div class="px-4 py-3 border-b border-neutral-800 flex items-center justify-between gap-2">
+      <div>
+        <span id="panel-category" class="text-sm uppercase tracking-wider font-bold text-emerald-400">Module 1</span>
+        <h2 id="panel-title" class="text-sm sm:text-base font-extrabold text-white leading-tight">Sequential vs. Parallel Execution</h2>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="btn-mark-mastered" class="text-sm font-bold px-2.5 py-1 border border-neutral-600 bg-neutral-800 text-neutral-300 hover:border-emerald-400 hover:text-emerald-300 transition">
+          ✓ Studied
+        </button>
+        <button id="btn-close-notes" class="lg:hidden text-neutral-400 hover:text-white px-2 py-1 text-sm font-bold">✕</button>
+      </div>
+    </div>
+
+    <!-- Tabs: Study notes vs C++ / MPI code -->
+    <div class="flex border-b border-neutral-800 bg-neutral-950/60 px-3 pt-2 gap-2">
+      <button id="tab-theory" class="px-3 py-1.5 text-sm font-bold bg-neutral-800 text-emerald-300 border-t border-x border-neutral-700">
+        Exam Concepts & Takeaways
+      </button>
+      <button id="tab-code" class="px-3 py-1.5 text-sm font-bold text-neutral-400 hover:text-white">
+        C++ / MPI Code Example
+      </button>
+    </div>
+
+    <!-- Dynamic interactive controls for current simulation -->
+    <div id="sim-controls-bar" class="px-4 py-2.5 bg-neutral-950/80 border-b border-neutral-800 flex flex-wrap items-center gap-3 text-sm"></div>
+
+    <!-- Content body -->
+    <div class="flex-1 overflow-y-auto p-4 space-y-4">
+      <!-- Theory view -->
+      <div id="view-theory" class="space-y-3.5 text-sm sm:text-[13px] leading-relaxed text-neutral-200"></div>
+
+      <!-- Code view -->
+      <div id="view-code" class="hidden space-y-2">
+        <div class="flex items-center justify-between">
+          <span id="code-filename" class="mono text-sm text-emerald-400 font-semibold">example.cpp</span>
+          <button id="btn-copy-code" class="bg-neutral-800 hover:bg-neutral-700 text-neutral-200 text-sm font-semibold px-2.5 py-1 border border-neutral-600 transition">
+            Copy C++
+          </button>
+        </div>
+        <pre id="code-block" class="mono text-sm sm:text-sm leading-relaxed bg-[#090909] border border-neutral-800 p-3.5 overflow-x-auto text-neutral-200 whitespace-pre"></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bottom navigation & camera dock -->
+  <footer class="fixed bottom-3 left-3 right-3 z-20 bg-neutral-900/90 backdrop-blur-md border border-neutral-700/80 px-4 py-2 shadow-2xl">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <button id="btn-prev" class="bg-neutral-800 hover:bg-neutral-700 text-neutral-200 text-sm font-bold px-3 py-1.5 border border-neutral-600 transition">
+          ← Prev Topic
+        </button>
+        <button id="btn-next" class="bg-emerald-500 hover:bg-emerald-400 text-neutral-950 text-sm font-bold px-3.5 py-1.5 transition">
+          Next Topic →
+        </button>
+      </div>
+
+      <!-- Live simulation telemetry -->
+      <div id="live-telemetry" class="text-sm mono text-neutral-300 hidden md:flex items-center gap-3 bg-neutral-950/70 px-3 py-1 border border-neutral-800">
+        <span>Sim state: <strong id="tel-state" class="text-emerald-400">Running</strong></span>
+        <span>|</span>
+        <span id="tel-metric">Drag mouse to orbit 3D stage • Scroll to zoom</span>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button id="btn-cam-25d" class="bg-neutral-800 hover:bg-neutral-700 text-sm font-semibold text-emerald-300 border border-neutral-600 px-2.5 py-1.5 transition">
+          3D View
+        </button>
+        <button id="btn-cam-top" class="bg-neutral-800 hover:bg-neutral-700 text-sm font-semibold text-neutral-300 border border-neutral-600 px-2.5 py-1.5 transition">
+          Top-Down
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Final exam flash quiz modal -->
+  <div id="quiz-modal" class="fixed inset-0 z-50 bg-neutral-950/85 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-neutral-900 border border-neutral-700 w-full max-w-2xl p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-neutral-800 pb-3">
+        <div>
+          <span class="text-sm uppercase tracking-wider font-bold text-sky-400">Final Exam Readiness Check</span>
+          <h3 class="text-lg font-extrabold text-white" id="quiz-progress">Question 1 of 12</h3>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="mono text-sm bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2.5 py-1">Score: <strong id="quiz-score">0</strong></span>
+          <button id="btn-close-quiz" class="bg-neutral-800 hover:bg-neutral-700 text-neutral-300 px-2.5 py-1 text-sm font-bold">✕</button>
+        </div>
+      </div>
+      <p id="quiz-question" class="text-sm sm:text-base font-semibold text-white leading-relaxed"></p>
+      <div id="quiz-options" class="space-y-2"></div>
+      <div id="quiz-feedback" class="hidden text-sm sm:text-sm p-3 border"></div>
+      <div class="flex justify-end pt-2">
+        <button id="btn-quiz-next" class="hidden bg-emerald-500 hover:bg-emerald-400 text-neutral-950 font-bold text-sm sm:text-sm px-4 py-2">
+          Next Question →
+        </button>
+      </div>
+    </div>
+  </div>
+  <script src="main.js"></script>
+</body>
+</html>
