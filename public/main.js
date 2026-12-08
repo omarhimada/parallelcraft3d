@@ -558,6 +558,13 @@ int main(int argc, char** argv) {
                     </ul>
                 </div>
             </div>
+            <div class="grid grid-cols-1 text-sm">
+              <div class="bg-neutral-800/80 p-3 border border-amber-500/40 mt-2">
+                <p>
+                  Two parallel processes/threads can work on the same problem at the same time, however they require some synchronization.
+                </p>
+              </div>
+            </div>
           `,
       filename: 'posix_vs_cpp_thread.cpp',
       code: `#include <pthread.h>
@@ -622,7 +629,7 @@ int main() {
             <p><strong class="text-amber-300">Concurrency (Dealing with many things at once):</strong> Multiple tasks make progress over overlapping time intervals via OS <strong>context switching / time-slicing</strong>, even on a single CPU core.</p>
             <p><strong class="text-emerald-300">Parallelism (Doing many things at once):</strong> Multiple tasks literally execute at the exact same physical instant on separate hardware execution units.</p>
             <div class="bg-neutral-800/80 p-2.5 border border-neutral-700 text-sm">
-                <strong>Key Takeaway:</strong> Parallelism is a subset of concurrency. You can have concurrency without parallelism (1 core, 2 threads), and parallelism without concurrency (SIMD vector instructions).
+                <strong>Key Takeaway:</strong> You can have concurrency without parallelism (1 core, 2 threads), and parallelism without concurrency (SIMD vector instructions).
             </div>
           `,
       filename: 'concurrent_vs_parallel.cpp',
@@ -1006,7 +1013,7 @@ void safeFunction() {
             <ul class="list-disc pl-4 space-y-1.5 text-neutral-300">
                 <li><strong class="text-rose-300">Deadlock (4 Coffman Conditions):</strong> (1) Mutual Exclusion, (2) Hold & Wait, (3) No Preemption, (4) <strong>Circular Wait</strong> (T1 holds A & wants B; T2 holds B & wants A). Prevented by <strong>lock ordering</strong> or <span class="mono">std::scoped_lock</span>.</li>
                 <li><strong class="text-amber-300">Livelock:</strong> Threads are <em>not</em> blocked, yet make zero progress because they continuously change state in response to each other (e.g.: two threads repeatedly releasing and retrying locks at the same cadence).</li>
-                <li><strong class="text-purple-300">Thread Starvation:</strong> A runnable thread is perpetually denied CPU or lock access because higher-priority or greedy threads monopolize resources.</li>
+                <li><strong class="text-purple-300">Thread Starvation:</strong> A runnable thread is perpetually denied CPU, lock access <strong>or shared resources in order to accomplish its work</strong>, because higher-priority or greedy threads monopolize resources.</li>
                 <li><strong class="text-emerald-300">Deadlock due to Thread Death:</strong> A worker thread crashes/exits before signaling a <span class="mono">std::promise</span>, barrier, or mutex, leaving dependent threads waiting forever.</li>
             </ul>
           `,
@@ -1640,6 +1647,14 @@ int main(int argc, char** argv) {
                 <li><strong class="text-emerald-300">MPI_Reduce vs. MPI_Scan:</strong> <em>Reduce</em> combines values across ranks (e.g.: <span class="mono">MPI_SUM</span>, <span class="mono">MPI_MAX</span>) onto root. <em>Scan</em> computes an inclusive <strong>parallel prefix reduction</strong> where rank <span class="mono">i</span> receives reduction of ranks <span class="mono">0..i</span>.</li>
                 <li><strong class="text-purple-300">Communicator Groups (<span class="mono">MPI_Comm_split</span>):</strong> Partitions <span class="mono">MPI_COMM_WORLD</span> by <span class="mono">color</span> and <span class="mono">key</span> so collectives operate independently inside subgroups.</li>
             </ul>
+            <div class="text-emerald-400 text-sm mt-2">
+              MPI implementations typically use a binomial tree (hypercube-inspired) broadcast algorithm. The fundamental idea is <strong>a process that has received the message can forward it to another process</strong>.
+              <ol>
+                <li>Rank 0 sends to rank 1</li>
+                <li>Rank 0 sends to rank 2, while rank 1 sends to rank 3</li>
+                <li>Rank 0 sends to rank 4, while rank 1 sends to rank 5, and rank 2 sends to rank 6, and rank 3 sends to rank 7</li>
+              </ol>
+            </div>
           `,
       filename: 'mpi_collectives.cpp',
       code: `#include <mpi.h>
@@ -1973,7 +1988,7 @@ int main(int argc, char** argv) {
     },
     {
       q: "How does Weak Scaling (Gustafson's Law) differ from Strong Scaling (Amdahl's Law)",
-      opts: ["Strong scaling grows the total workload as you add more processors; weak scaling keeps the total workload fixed.", "Strong scaling keeps the total workload fixed as you add more processors; weak scaling grows the total workload proportionally with the processor count (keeping work per processor constant).", "Weak scaling means speedup gets worse as you add more processors.", "Strong scaling ignores serial bottlenecks"],
+      opts: ["Strong scaling grows the total workload as you add more processors; weak scaling keeps the total workload fixed.", "Strong scaling keeps the total workload fixed as you add more processors to finish faster; weak scaling grows the total workload proportionally with the processor count (keeping work per processor constant).", "Weak scaling means speedup gets worse as you add more processors.", "Strong scaling ignores serial bottlenecks"],
       ans: 1,
       exp: "Weak scaling evaluates how well a parallel system handles larger workloads in the same wall-clock time when adding more processors."
     },
